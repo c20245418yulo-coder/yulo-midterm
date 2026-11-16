@@ -25,12 +25,17 @@ class StorePropertyRequest extends FormRequest
         return [
             'agent_id' => ['required', 'exists:agents,id'],
             'property_code' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 'unique:properties,property_code',
             ],
-            'property_type' => ['required', 'string', 'max:255'],
+            'property_type' => [
+                'required',
+                'string',
+                'max:255',
+                'in:Condo,House,Apartment,Townhouse,Villa,Studio,Commercial',
+            ],
             'listing_price' => ['required', 'numeric', 'min:0'],
         ];
     }

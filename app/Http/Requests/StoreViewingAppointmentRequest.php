@@ -22,12 +22,9 @@ class StoreViewingAppointmentRequest extends FormRequest
             'viewing_time' => [
                 'required',
                 'date_format:H:i',
-                Rule::unique('viewing_appointments', 'viewing_time')
-                    ->where('agent_id', $this->input('agent_id'))
-                    ->where('viewing_date', $this->input('viewing_date')),
             ],
             'client_feedback' => ['nullable', 'string'],
-            'viewing_status' => ['sometimes', 'in:Scheduled,Completed,Cancelled'],
+            'viewing_status' => ['sometimes', 'in:Pending,Confirmed,Completed,Cancelled,Scheduled'],
         ];
     }
 }

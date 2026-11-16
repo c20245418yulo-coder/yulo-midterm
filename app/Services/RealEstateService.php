@@ -7,6 +7,7 @@ use App\Models\Client;
 use App\Models\Property;
 use App\Models\PropertyInquiry;
 use App\Models\ViewingAppointment;
+use Illuminate\Database\QueryException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -148,9 +149,11 @@ class RealEstateService
     public function createProperty(array $data): Property
     {
         return DB::transaction(function () use ($data) {
-            $data['property_code'] = strtoupper(
-                trim($data['property_code'])
-            );
+            $data['property_code'] = $this->generateNextPropertyCode();
+
+            if (isset($data['property_type'])) {
+                $data['property_type'] = trim($data['property_type']);
+            }
 
             return Property::create($data);
         });
@@ -161,16 +164,31 @@ class RealEstateService
         return DB::transaction(function () use ($data, $id) {
             $property = Property::findOrFail($id);
 
-            if (isset($data['property_code'])) {
-                $data['property_code'] = strtoupper(
-                    trim($data['property_code'])
-                );
+            if (isset($data['property_type'])) {
+                $data['property_type'] = trim($data['property_type']);
             }
 
             $property->update($data);
 
             return $property->refresh();
         });
+    }
+
+    public function generateNextPropertyCode(): string
+    {
+        $latestNumber = Property::query()
+            ->get(['property_code'])
+            ->reduce(function (?int $carry, Property $property): int {
+                if (! preg_match('/^PROP-(\d+)$/i', (string) $property->property_code, $matches)) {
+                    return $carry ?? 0;
+                }
+
+                $value = (int) $matches[1];
+
+                return max($carry ?? 0, $value);
+            }, 0);
+
+        return sprintf('PROP-%03d', $latestNumber + 1);
     }
 
     public function deleteProperty(int $id): bool
@@ -235,14 +253,21 @@ class RealEstateService
         array $data
     ): ViewingAppointment {
         return DB::transaction(function () use ($data) {
-            $this->checkAgentSchedule($data);
+            $data['viewing_status'] = ViewingAppointment::normalizeStatus($data['viewing_status'] ?? 'Pending');
+            $this->checkAppointmentConflict($data);
 
-            $appointment = ViewingAppointment::create($data);
+            try {
+                $appointment = ViewingAppointment::create($data);
+            } catch (QueryException $exception) {
+                throw $this->appointmentConflictValidationException($exception, $data);
+            }
 
-            Property::where(
-                'id',
-                $appointment->property_id
-            )->increment('viewing_count');
+            if (ViewingAppointment::isActiveStatus($appointment->viewing_status)) {
+                Property::where(
+                    'id',
+                    $appointment->property_id
+                )->increment('viewing_count');
+            }
 
             return $appointment;
         });
@@ -261,24 +286,50 @@ class RealEstateService
                     'property_id',
                     'viewing_date',
                     'viewing_time',
+                    'viewing_status',
                 ]),
                 $data
             );
 
-            $this->checkAgentSchedule($scheduleData, $id);
+            $scheduleData['viewing_status'] = ViewingAppointment::normalizeStatus(
+                $scheduleData['viewing_status'] ?? $appointment->viewing_status
+            );
+
+            $this->checkAppointmentConflict($scheduleData, $id);
 
             $oldPropertyId = $appointment->property_id;
             $newPropertyId = $scheduleData['property_id'];
+            $oldWasActive = ViewingAppointment::isActiveStatus($appointment->viewing_status);
+            $newIsActive = ViewingAppointment::isActiveStatus($scheduleData['viewing_status']);
 
-            $appointment->update($data);
+            $data['viewing_status'] = $scheduleData['viewing_status'];
+
+            try {
+                $appointment->update($data);
+            } catch (QueryException $exception) {
+                throw $this->appointmentConflictValidationException($exception, $data);
+            }
 
             if ((int) $oldPropertyId !== (int) $newPropertyId) {
-                Property::where('id', $oldPropertyId)
-                    ->where('viewing_count', '>', 0)
-                    ->decrement('viewing_count');
+                if ($oldWasActive) {
+                    Property::where('id', $oldPropertyId)
+                        ->where('viewing_count', '>', 0)
+                        ->decrement('viewing_count');
+                }
 
-                Property::where('id', $newPropertyId)
-                    ->increment('viewing_count');
+                if ($newIsActive) {
+                    Property::where('id', $newPropertyId)
+                        ->increment('viewing_count');
+                }
+            } elseif ($oldWasActive !== $newIsActive && $oldPropertyId === $newPropertyId) {
+                if ($newIsActive) {
+                    Property::where('id', $newPropertyId)
+                        ->increment('viewing_count');
+                } else {
+                    Property::where('id', $newPropertyId)
+                        ->where('viewing_count', '>', 0)
+                        ->decrement('viewing_count');
+                }
             }
 
             return $appointment->refresh();
@@ -290,12 +341,84 @@ class RealEstateService
         return DB::transaction(function () use ($id) {
             $appointment = ViewingAppointment::findOrFail($id);
 
-            Property::where('id', $appointment->property_id)
-                ->where('viewing_count', '>', 0)
-                ->decrement('viewing_count');
+            if (ViewingAppointment::isActiveStatus($appointment->viewing_status)) {
+                Property::where('id', $appointment->property_id)
+                    ->where('viewing_count', '>', 0)
+                    ->decrement('viewing_count');
+            }
 
             return (bool) $appointment->delete();
         });
+    }
+
+    private function checkAppointmentConflict(
+        array $data,
+        ?int $ignoreId = null
+    ): void {
+        if (
+            empty($data['property_id'])
+            || empty($data['agent_id'])
+            || empty($data['client_id'])
+            || empty($data['viewing_date'])
+            || empty($data['viewing_time'])
+        ) {
+            return;
+        }
+
+        $status = ViewingAppointment::normalizeStatus($data['viewing_status'] ?? 'Pending');
+
+        if (! ViewingAppointment::isActiveStatus($status)) {
+            return;
+        }
+
+        $query = ViewingAppointment::query()
+            ->where(function ($q) use ($data, $ignoreId) {
+                $q->where('property_id', $data['property_id'])
+                    ->orWhere('agent_id', $data['agent_id'])
+                    ->orWhere('client_id', $data['client_id']);
+
+                if ($ignoreId !== null) {
+                    $q->where('id', '!=', $ignoreId);
+                }
+            })
+            ->where('viewing_date', $data['viewing_date'])
+            ->where('viewing_time', $data['viewing_time'])
+            ->whereNotIn('viewing_status', ['Completed', 'Cancelled']);
+
+        if ($query->exists()) {
+            $matching = $query->first();
+            $conflictMessage = 'Sorry, this property already has a scheduled appointment for the selected date and time. Please choose another available schedule.';
+
+            if ($matching && (int) $matching->agent_id === (int) $data['agent_id']) {
+                $conflictMessage = 'Sorry, this agent already has an appointment scheduled for the selected date and time.';
+            } elseif ($matching && (int) $matching->client_id === (int) $data['client_id']) {
+                $conflictMessage = 'Sorry, this client already has an appointment scheduled for the selected date and time.';
+            }
+
+            throw ValidationException::withMessages([
+                'viewing_time' => $conflictMessage,
+            ]);
+        }
+    }
+
+    private function appointmentConflictValidationException(
+        QueryException $exception,
+        array $data
+    ): ValidationException {
+        $message = 'Sorry, this property already has a scheduled appointment for the selected date and time. Please choose another available schedule.';
+        $details = $exception->getMessage();
+
+        if (str_contains($details, 'agent_id') || str_contains($details, 'unique_agent_viewing_slot')) {
+            $message = 'Sorry, this agent already has an appointment scheduled for the selected date and time.';
+        } elseif (str_contains($details, 'client_id') || str_contains($details, 'unique_client_viewing_slot')) {
+            $message = 'Sorry, this client already has an appointment scheduled for the selected date and time.';
+        } elseif (str_contains($details, 'property_id') || str_contains($details, 'unique_property_viewing_slot')) {
+            $message = 'Sorry, this property already has a scheduled appointment for the selected date and time. Please choose another available schedule.';
+        }
+
+        return ValidationException::withMessages([
+            'viewing_time' => $message,
+        ]);
     }
 
     private function checkAgentSchedule(
@@ -307,7 +430,8 @@ class RealEstateService
                 $data['agent_id']
             )
             ->where('viewing_date', $data['viewing_date'])
-            ->where('viewing_time', $data['viewing_time']);
+            ->where('viewing_time', $data['viewing_time'])
+            ->whereNotIn('viewing_status', ['Completed', 'Cancelled']);
 
         if ($ignoreId !== null) {
             $query->where('id', '!=', $ignoreId);

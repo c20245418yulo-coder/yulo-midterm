@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Inertia\Inertia;
-use App\Models\Agent;
 use App\Http\Requests\StorePropertyRequest;
 use App\Http\Requests\UpdatePropertyRequest;
+use App\Models\Agent;
+use App\Models\Property;
 use App\Services\RealEstateService;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class PropertyController extends Controller
 {
@@ -36,12 +37,32 @@ class PropertyController extends Controller
             'id',
             'agent_name',
         ])
-        ->orderBy('agent_name')
-        ->get();
+            ->orderBy('agent_name')
+            ->get();
 
         return Inertia::render('properties/create', [
             'agents' => $agents,
+            'propertyTypes' => Property::propertyTypeOptions(),
+            'nextPropertyCode' => $this->service->generateNextPropertyCode(),
         ]);
+    }
+
+    public function show(Property $property)
+    {
+        $property->load('agent');
+
+        return Inertia::render('properties/show', [
+            'property' => $property,
+            'agents' => Agent::select(['id', 'agent_name'])
+                ->orderBy('agent_name')
+                ->get(),
+            'propertyTypes' => Property::propertyTypeOptions(),
+        ]);
+    }
+
+    public function edit(Property $property)
+    {
+        return $this->show($property);
     }
 
     public function store(StorePropertyRequest $request)
@@ -61,7 +82,7 @@ class PropertyController extends Controller
         );
 
         return redirect()
-            ->route('properties.index')
+            ->route('properties.show', ['property' => $id])
             ->with('success', 'Property updated successfully.');
     }
 }

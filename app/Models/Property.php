@@ -8,6 +8,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Property extends Model
 {
+    public const PROPERTY_TYPES = [
+        'Condo',
+        'House',
+        'Apartment',
+        'Townhouse',
+        'Villa',
+        'Studio',
+        'Commercial',
+    ];
+
     protected $fillable = [
         'property_code',
         'property_type',
@@ -37,5 +47,10 @@ class Property extends Model
     public function propertyInquiries(): HasMany
     {
         return $this->hasMany(PropertyInquiry::class);
+    }
+
+    public static function propertyTypeOptions(): array
+    {
+        return self::PROPERTY_TYPES;
     }
 }

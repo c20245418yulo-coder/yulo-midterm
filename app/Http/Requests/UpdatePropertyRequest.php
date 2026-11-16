@@ -33,12 +33,18 @@ class UpdatePropertyRequest extends FormRequest
             'agent_id' => ['sometimes', 'required', 'exists:agents,id'],
             'property_code' => [
                 'sometimes',
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 Rule::unique('properties', 'property_code')->ignore($id),
             ],
-            'property_type' => ['sometimes', 'required', 'string', 'max:255'],
+            'property_type' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:255',
+                'in:Condo,House,Apartment,Townhouse,Villa,Studio,Commercial',
+            ],
             'listing_price' => ['sometimes', 'required', 'numeric', 'min:0'],
         ];
     }
