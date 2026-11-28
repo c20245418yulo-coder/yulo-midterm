@@ -24,6 +24,7 @@ class Property extends Model
         'listing_price',
         'agent_id',
         'viewing_count',
+        'image_path',
     ];
 
     protected function casts(): array

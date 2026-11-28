@@ -7,6 +7,8 @@ use App\Models\Client;
 use App\Models\Property;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PropertyAndAppointmentTest extends TestCase
@@ -54,6 +56,32 @@ class PropertyAndAppointmentTest extends TestCase
 
         $property = Property::query()->first();
         $this->assertMatchesRegularExpression('/^PROP-\d{3}$/', $property->property_code);
+    }
+
+    public function test_property_photo_upload_accepts_webp_and_rejects_jpeg(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create());
+        $agent = Agent::create(['agent_name' => 'Avery Agent']);
+        $webpContent = file_get_contents(base_path('public/images/properties/house.webp'));
+
+        $this->post(route('properties.store'), [
+            'agent_id' => $agent->id,
+            'property_type' => 'House',
+            'listing_price' => '350000.00',
+            'image' => UploadedFile::fake()->createWithContent('house.webp', $webpContent),
+        ])->assertRedirect(route('properties.index'));
+
+        $property = Property::query()->firstOrFail();
+        $this->assertStringEndsWith('.webp', $property->image_path);
+        Storage::disk('public')->assertExists($property->image_path);
+
+        $this->from(route('properties.create'))->post(route('properties.store'), [
+            'agent_id' => $agent->id,
+            'property_type' => 'House',
+            'listing_price' => '350000.00',
+            'image' => UploadedFile::fake()->image('house.jpg'),
+        ])->assertSessionHasErrors('image');
     }
 
     public function test_property_code_and_price_are_loaded_from_the_database(): void

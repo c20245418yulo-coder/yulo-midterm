@@ -46,6 +46,7 @@ class UpdatePropertyRequest extends FormRequest
                 'in:Condo,House,Apartment,Townhouse,Villa,Studio,Commercial',
             ],
             'listing_price' => ['sometimes', 'required', 'numeric', 'min:0'],
+            'image' => ['sometimes', 'nullable', 'mimes:webp,avif', 'max:5120'],
         ];
     }
 }

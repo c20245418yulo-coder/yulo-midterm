@@ -8,8 +8,10 @@ use App\Models\Property;
 use App\Models\PropertyInquiry;
 use App\Models\ViewingAppointment;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class RealEstateService
@@ -199,6 +201,7 @@ class RealEstateService
                 'property_type',
                 'listing_price',
                 'viewing_count',
+                'image_path',
             ])
             ->with([
                 'agent:id,agent_name',
@@ -220,6 +223,12 @@ class RealEstateService
 
         return DB::transaction(function () use ($data) {
             $data['property_code'] = $this->generateNextPropertyCode();
+            $image = $data['image'] ?? null;
+            unset($data['image']);
+
+            if ($image instanceof UploadedFile) {
+                $data['image_path'] = $image->store('properties', 'public');
+            }
 
             return Property::create($data);
         });
@@ -231,9 +240,19 @@ class RealEstateService
 
         return DB::transaction(function () use ($data, $id) {
             $property = Property::findOrFail($id);
+            $image = $data['image'] ?? null;
+            unset($data['image']);
 
             // Do not allow an update request to replace the property code.
             unset($data['property_code']);
+
+            if ($image instanceof UploadedFile) {
+                if ($property->image_path) {
+                    Storage::disk('public')->delete($property->image_path);
+                }
+
+                $data['image_path'] = $image->store('properties', 'public');
+            }
 
             $property->update($data);
 

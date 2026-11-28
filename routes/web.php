@@ -18,7 +18,7 @@ Route::middleware('auth')->group(function () {
             'recentProperties' => Property::with('agent:id,agent_name')
                 ->latest()
                 ->take(5)
-                ->get(['id', 'property_code', 'property_type', 'listing_price', 'agent_id']),
+                ->get(['id', 'property_code', 'property_type', 'listing_price', 'image_path', 'agent_id']),
             'recentAppointments' => ViewingAppointment::with([
                 'client:id,client_name',
                 'property:id,property_code',
