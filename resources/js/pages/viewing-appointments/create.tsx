@@ -2,14 +2,13 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { format } from 'date-fns';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Clock } from 'lucide-react';
 import { useState } from 'react';
 
 interface Option {
@@ -26,6 +25,22 @@ interface CreateAppointmentProps {
     agents: Option[];
 }
 
+function formatTime(value?: string) {
+    if (!value) {
+        return 'Choose a time';
+    }
+
+    const [hourValue, minuteValue] = value.split(':').map(Number);
+    if (Number.isNaN(hourValue) || Number.isNaN(minuteValue)) {
+        return 'Choose a time';
+    }
+
+    const period = hourValue >= 12 ? 'PM' : 'AM';
+    const displayHour = hourValue % 12 || 12;
+
+    return `${displayHour}:${String(minuteValue).padStart(2, '0')} ${period}`;
+}
+
 export default function CreateViewingAppointmentPage({ clients, properties, agents }: CreateAppointmentProps) {
     const form = useForm({
         client_id: '',
@@ -37,6 +52,32 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
     });
 
     const [calendarOpen, setCalendarOpen] = useState(false);
+    const [timeOpen, setTimeOpen] = useState(false);
+    const [hourValue, minuteValue] = form.data.viewing_time
+        ? form.data.viewing_time.split(':').map(Number)
+        : [NaN, NaN];
+    const selectedHour = Number.isNaN(hourValue) ? null : hourValue;
+    const selectedMinute = Number.isNaN(minuteValue) ? null : minuteValue;
+    const selectedPeriod = selectedHour !== null && selectedHour >= 12 ? 'PM' : 'AM';
+    const displayHour = selectedHour !== null ? selectedHour % 12 || 12 : null;
+
+    function setTime(hour: number, minute: number, period: 'AM' | 'PM') {
+        const normalizedHour = period === 'PM' ? (hour % 12) + 12 : hour % 12;
+        form.setData('viewing_time', `${String(normalizedHour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
+    }
+
+    function selectHour(hour: number) {
+        setTime(hour, selectedMinute ?? 0, selectedPeriod);
+    }
+
+    function selectMinute(minute: number) {
+        setTime(displayHour ?? 9, minute, selectedPeriod);
+    }
+
+    function selectPeriod(period: 'AM' | 'PM') {
+        setTime(displayHour ?? 9, selectedMinute ?? 0, period);
+    }
+
     const manilaDateParts = new Intl.DateTimeFormat('en', {
         timeZone: 'Asia/Manila',
         year: 'numeric',
@@ -84,15 +125,15 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                     <CardContent>
                         <form onSubmit={submit} className="space-y-5">
                             <div className="space-y-2">
-                                <Label>Client</Label>
+                                <Label htmlFor="client_id">Client</Label>
                                 <Select value={form.data.client_id} onValueChange={(value) => form.setData('client_id', value)}>
-                                    <SelectTrigger aria-label="Client">
+                                    <SelectTrigger id="client_id" aria-label="Client">
                                         <SelectValue placeholder="Choose a client" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {clients.map((client) => (
                                             <SelectItem key={client.id} value={String(client.id)}>
-                                                {client.client_name}
+                                                {client.client_name ?? ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -101,9 +142,9 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Property</Label>
+                                <Label htmlFor="property_id">Property</Label>
                                 <Select value={form.data.property_id} onValueChange={(value) => form.setData('property_id', value)}>
-                                    <SelectTrigger aria-label="Property">
+                                    <SelectTrigger id="property_id" aria-label="Property">
                                         <SelectValue placeholder="Choose a property" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -118,15 +159,15 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Agent</Label>
+                                <Label htmlFor="agent_id">Agent</Label>
                                 <Select value={form.data.agent_id} onValueChange={(value) => form.setData('agent_id', value)}>
-                                    <SelectTrigger aria-label="Agent">
+                                    <SelectTrigger id="agent_id" aria-label="Agent">
                                         <SelectValue placeholder="Choose an agent" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {agents.map((agent) => (
                                             <SelectItem key={agent.id} value={String(agent.id)}>
-                                                {agent.agent_name}
+                                                {agent.agent_name ?? ''}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -174,28 +215,92 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="viewing_time">Time</Label>
-                                    <Input
-                                        id="viewing_time"
-                                        type="time"
-                                        value={form.data.viewing_time}
-                                        onChange={(event) => form.setData('viewing_time', event.target.value)}
-                                        required
-                                    />
+                                    <Popover open={timeOpen} onOpenChange={setTimeOpen}>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                                id="viewing_time"
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full justify-start text-left font-normal"
+                                                aria-label="Choose appointment time"
+                                            >
+                                                <Clock className="text-muted-foreground" />
+                                                {formatTime(form.data.viewing_time)}
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-[280px] p-3" align="start">
+                                            <div className="grid grid-cols-[1fr_1fr_0.85fr] gap-2">
+                                                <div className="max-h-64 overflow-y-auto rounded-md border">
+                                                    <div className="sticky top-0 z-10 border-b bg-popover px-2 py-1 text-center text-xs font-medium text-muted-foreground">
+                                                        Hour
+                                                    </div>
+                                                    {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
+                                                        <button
+                                                            key={hour}
+                                                            type="button"
+                                                            onClick={() => selectHour(hour)}
+                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
+                                                                displayHour === hour ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            }`}
+                                                        >
+                                                            {String(hour).padStart(2, '0')}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <div className="max-h-64 overflow-y-auto rounded-md border">
+                                                    <div className="sticky top-0 z-10 border-b bg-popover px-2 py-1 text-center text-xs font-medium text-muted-foreground">
+                                                        Minute
+                                                    </div>
+                                                    {Array.from({ length: 60 }, (_, minute) => minute).map((minute) => (
+                                                        <button
+                                                            key={minute}
+                                                            type="button"
+                                                            onClick={() => selectMinute(minute)}
+                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
+                                                                selectedMinute === minute ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            }`}
+                                                        >
+                                                            {String(minute).padStart(2, '0')}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                                <div className="overflow-hidden rounded-md border">
+                                                    <div className="border-b px-2 py-1 text-center text-xs font-medium text-muted-foreground">Period</div>
+                                                    {(['AM', 'PM'] as const).map((period) => (
+                                                        <button
+                                                            key={period}
+                                                            type="button"
+                                                            onClick={() => selectPeriod(period)}
+                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
+                                                                selectedPeriod === period ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            }`}
+                                                        >
+                                                            {period}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                            <Button type="button" className="mt-3 w-full" onClick={() => setTimeOpen(false)}>
+                                                Done
+                                            </Button>
+                                        </PopoverContent>
+                                    </Popover>
                                     <InputError message={form.errors.viewing_time} />
                                 </div>
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Status</Label>
+                                <Label htmlFor="viewing_status">Status</Label>
                                 <Select value={form.data.viewing_status} onValueChange={(value) => form.setData('viewing_status', value)}>
-                                    <SelectTrigger aria-label="Status">
-                                        <SelectValue />
+                                    <SelectTrigger id="viewing_status" aria-label="Status">
+                                        <SelectValue placeholder="Choose a status" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Pending">Pending</SelectItem>
-                                        <SelectItem value="Confirmed">Confirmed</SelectItem>
-                                        <SelectItem value="Completed">Completed</SelectItem>
-                                        <SelectItem value="Cancelled">Cancelled</SelectItem>
+                                        {['Pending', 'Confirmed', 'Completed', 'Cancelled'].map((status) => (
+                                            <SelectItem key={status} value={status}>
+                                                {status}
+                                            </SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                                 <InputError message={form.errors.viewing_status} />

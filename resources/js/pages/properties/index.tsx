@@ -22,9 +22,9 @@ interface PropertiesPageProps {
     } | PropertyRecord[];
 }
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currencyFormatter = new Intl.NumberFormat('en-PH', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'PHP',
 });
 
 export default function PropertiesIndexPage({ properties = [] }: PropertiesPageProps) {

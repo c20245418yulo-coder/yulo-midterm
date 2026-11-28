@@ -37,9 +37,9 @@ export default function CreatePropertyPage({ agents, propertyTypes, nextProperty
     });
 
     function handlePropertyTypeChange(value: string) {
-        form.setData('property_type', value);
         const suggestedPrice = propertyTypePriceMap[value];
 
+        form.setData('property_type', value);
         if (suggestedPrice) {
             form.setData('listing_price', String(suggestedPrice));
         }
@@ -51,7 +51,12 @@ export default function CreatePropertyPage({ agents, propertyTypes, nextProperty
     }
 
     return (
-        <AppLayout breadcrumbs={[{ title: 'Properties', href: '/properties' }, { title: 'Create', href: '/properties/create' }]}>
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Properties', href: '/properties' },
+                { title: 'Create', href: '/properties/create' },
+            ]}
+        >
             <Head title="Create property" />
 
             <div className="mx-auto w-full max-w-2xl p-4">
@@ -69,9 +74,9 @@ export default function CreatePropertyPage({ agents, propertyTypes, nextProperty
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Property type</Label>
+                                <Label htmlFor="property_type">Property type</Label>
                                 <Select value={form.data.property_type} onValueChange={handlePropertyTypeChange}>
-                                    <SelectTrigger aria-label="Property type">
+                                    <SelectTrigger id="property_type" aria-label="Property type">
                                         <SelectValue placeholder="Choose a property type" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -100,9 +105,9 @@ export default function CreatePropertyPage({ agents, propertyTypes, nextProperty
                             </div>
 
                             <div className="space-y-2">
-                                <Label>Agent</Label>
+                                <Label htmlFor="agent_id">Agent</Label>
                                 <Select value={form.data.agent_id} onValueChange={(value) => form.setData('agent_id', value)}>
-                                    <SelectTrigger aria-label="Agent">
+                                    <SelectTrigger id="agent_id" aria-label="Agent">
                                         <SelectValue placeholder="Choose an agent" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -116,7 +121,7 @@ export default function CreatePropertyPage({ agents, propertyTypes, nextProperty
                                 <InputError message={form.errors.agent_id} />
                             </div>
 
-                            {agents.length === 0 && <p className="text-sm text-destructive">Create an agent before adding a property.</p>}
+                            {agents.length === 0 && <p className="text-destructive text-sm">Create an agent before adding a property.</p>}
 
                             <div className="flex justify-end gap-2">
                                 <Button type="button" variant="outline" asChild>

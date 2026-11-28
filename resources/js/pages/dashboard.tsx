@@ -29,10 +29,33 @@ interface DashboardProps {
     recentAppointments: DashboardAppointment[];
 }
 
-const currencyFormatter = new Intl.NumberFormat('en-US', {
+const currencyFormatter = new Intl.NumberFormat('en-PH', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'PHP',
 });
+
+function formatTime(value?: string | null): string {
+    if (!value) {
+        return '—';
+    }
+
+    const timeMatch = value.match(/^(\d{1,2}):(\d{2})(?:\:\d{2})?/);
+    if (!timeMatch) {
+        return value;
+    }
+
+    const hours = Number(timeMatch[1]);
+    const minutes = timeMatch[2];
+
+    if (hours < 0 || hours > 23) {
+        return value;
+    }
+
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 || 12;
+
+    return `${displayHours}:${minutes} ${period}`;
+}
 
 export default function Dashboard({ propertyCount, appointmentCount, recentProperties, recentAppointments }: DashboardProps) {
     return (
@@ -142,7 +165,7 @@ export default function Dashboard({ propertyCount, appointmentCount, recentPrope
                                             <TableCell>{appointment.property?.property_code ?? '—'}</TableCell>
                                             <TableCell>{appointment.agent?.agent_name ?? '—'}</TableCell>
                                             <TableCell>{appointment.viewing_date}</TableCell>
-                                            <TableCell>{appointment.viewing_time}</TableCell>
+                                            <TableCell>{formatTime(appointment.viewing_time)}</TableCell>
                                             <TableCell>{appointment.viewing_status === 'Scheduled' ? 'Pending' : appointment.viewing_status}</TableCell>
                                         </TableRow>
                                     ))

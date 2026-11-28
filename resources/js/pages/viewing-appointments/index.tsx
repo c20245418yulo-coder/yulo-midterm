@@ -49,6 +49,29 @@ function formatPhilippineDate(value?: string | null): string {
     }).format(safeDate);
 }
 
+function formatTime(value?: string | null): string {
+    if (!value) {
+        return '—';
+    }
+
+    const timeMatch = value.match(/^(\d{1,2}):(\d{2})(?:\:\d{2})?/);
+    if (!timeMatch) {
+        return value;
+    }
+
+    const hours = Number(timeMatch[1]);
+    const minutes = timeMatch[2];
+
+    if (hours < 0 || hours > 23) {
+        return value;
+    }
+
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours % 12 || 12;
+
+    return `${displayHours}:${minutes} ${period}`;
+}
+
 export default function ViewingAppointmentsIndexPage({ appointments = [] }: AppointmentsPageProps) {
     const rows = Array.isArray(appointments) ? appointments : appointments?.data ?? [];
     const total = Array.isArray(appointments) ? rows.length : appointments?.total ?? rows.length;
@@ -98,7 +121,7 @@ export default function ViewingAppointmentsIndexPage({ appointments = [] }: Appo
                                             <TableCell>{appointment.property?.property_code ?? '—'}</TableCell>
                                             <TableCell>{appointment.agent?.agent_name ?? '—'}</TableCell>
                                             <TableCell>{formatPhilippineDate(appointment.viewing_date)}</TableCell>
-                                            <TableCell>{appointment.viewing_time ?? '—'}</TableCell>
+                                            <TableCell>{formatTime(appointment.viewing_time)}</TableCell>
                                             <TableCell>
                                                 <span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
                                                     {appointment.viewing_status === 'Scheduled' ? 'Pending' : (appointment.viewing_status ?? 'Pending')}
