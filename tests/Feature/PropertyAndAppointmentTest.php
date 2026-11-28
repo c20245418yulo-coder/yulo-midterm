@@ -58,6 +58,24 @@ class PropertyAndAppointmentTest extends TestCase
         $this->assertMatchesRegularExpression('/^PROP-\d{3}$/', $property->property_code);
     }
 
+    public function test_townhouse_and_studio_are_not_available_for_new_properties(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $agent = Agent::create(['agent_name' => 'Avery Agent']);
+
+        $this->assertSame(['Condo', 'House', 'Apartment', 'Villa', 'Commercial'], Property::propertyTypeOptions());
+
+        foreach (['Townhouse', 'Studio'] as $propertyType) {
+            $this->from(route('properties.create'))
+                ->post(route('properties.store'), [
+                    'agent_id' => $agent->id,
+                    'property_type' => $propertyType,
+                    'listing_price' => '350000.00',
+                ])
+                ->assertSessionHasErrors('property_type');
+        }
+    }
+
     public function test_property_photo_upload_accepts_webp_and_rejects_jpeg(): void
     {
         Storage::fake('public');

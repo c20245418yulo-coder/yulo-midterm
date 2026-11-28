@@ -22,9 +22,7 @@ const propertyTypePriceMap: Record<string, number> = {
     Condo: 350000,
     House: 550000,
     Apartment: 220000,
-    Townhouse: 420000,
     Villa: 800000,
-    Studio: 180000,
     Commercial: 950000,
 };
 

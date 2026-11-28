@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Property;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePropertyRequest extends FormRequest
 {
@@ -34,7 +36,7 @@ class StorePropertyRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                'in:Condo,House,Apartment,Townhouse,Villa,Studio,Commercial',
+                Rule::in(Property::PROPERTY_TYPES),
             ],
             'listing_price' => ['required', 'numeric', 'min:0'],
             'image' => ['nullable', 'mimes:webp,avif', 'max:5120'],

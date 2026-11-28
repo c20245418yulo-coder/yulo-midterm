@@ -12,9 +12,7 @@ class Property extends Model
         'Condo',
         'House',
         'Apartment',
-        'Townhouse',
         'Villa',
-        'Studio',
         'Commercial',
     ];
 

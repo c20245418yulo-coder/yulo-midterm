@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
 
         $properties = [
             ['property_code' => 'PV-104', 'property_type' => 'Apartment', 'listing_price' => 525000, 'agent_id' => $agentModels[0]->id],
-            ['property_code' => 'PV-118', 'property_type' => 'Townhouse', 'listing_price' => 760000, 'agent_id' => $agentModels[1]->id],
+            ['property_code' => 'PV-118', 'property_type' => 'House', 'listing_price' => 760000, 'agent_id' => $agentModels[1]->id],
             ['property_code' => 'PV-122', 'property_type' => 'Villa', 'listing_price' => 1250000, 'agent_id' => $agentModels[2]->id],
             ['property_code' => 'PV-126', 'property_type' => 'Condo', 'listing_price' => 685500, 'agent_id' => $agentModels[0]->id],
             ['property_code' => 'PV-131', 'property_type' => 'House', 'listing_price' => 945000, 'agent_id' => $agentModels[1]->id],

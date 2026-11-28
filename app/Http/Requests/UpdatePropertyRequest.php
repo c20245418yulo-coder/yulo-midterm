@@ -25,9 +25,13 @@ class UpdatePropertyRequest extends FormRequest
     public function rules(): array
     {
         $routeProperty = $this->route('property') ?? $this->route('id');
-        $id = $routeProperty instanceof Property
-            ? $routeProperty->getKey()
-            : $routeProperty;
+        $property = $routeProperty instanceof Property ? $routeProperty : Property::find($routeProperty);
+        $id = $property?->getKey() ?? $routeProperty;
+        $propertyTypes = Property::PROPERTY_TYPES;
+
+        if ($property && ! in_array($property->property_type, $propertyTypes, true)) {
+            $propertyTypes[] = $property->property_type;
+        }
 
         return [
             'agent_id' => ['sometimes', 'required', 'exists:agents,id'],
@@ -43,7 +47,7 @@ class UpdatePropertyRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                'in:Condo,House,Apartment,Townhouse,Villa,Studio,Commercial',
+                Rule::in($propertyTypes),
             ],
             'listing_price' => ['sometimes', 'required', 'numeric', 'min:0'],
             'image' => ['sometimes', 'nullable', 'mimes:webp,avif', 'max:5120'],
