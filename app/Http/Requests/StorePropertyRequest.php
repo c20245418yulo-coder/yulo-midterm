@@ -39,7 +39,7 @@ class StorePropertyRequest extends FormRequest
                 Rule::in(Property::PROPERTY_TYPES),
             ],
             'listing_price' => ['required', 'numeric', 'min:0'],
-            'image' => ['nullable', 'mimes:webp,avif', 'max:5120'],
+            'image' => ['nullable', 'mimes:webp', 'max:2048'],
         ];
     }
 }

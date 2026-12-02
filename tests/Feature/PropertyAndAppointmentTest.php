@@ -76,7 +76,7 @@ class PropertyAndAppointmentTest extends TestCase
         }
     }
 
-    public function test_property_photo_upload_accepts_webp_and_rejects_jpeg(): void
+    public function test_property_photo_upload_accepts_webp_and_rejects_other_formats_or_oversized_images(): void
     {
         Storage::fake('public');
         $this->actingAs(User::factory()->create());
@@ -100,6 +100,30 @@ class PropertyAndAppointmentTest extends TestCase
             'listing_price' => '350000.00',
             'image' => UploadedFile::fake()->image('house.jpg'),
         ])->assertSessionHasErrors('image');
+
+        $oversizedWebp = str_pad($webpContent, 2 * 1024 * 1024 + 1, ' ');
+        $this->from(route('properties.create'))->post(route('properties.store'), [
+            'agent_id' => $agent->id,
+            'property_type' => 'House',
+            'listing_price' => '350000.00',
+            'image' => UploadedFile::fake()->createWithContent('large-house.webp', $oversizedWebp),
+        ])->assertSessionHasErrors('image');
+    }
+
+    public function test_bundled_property_photos_are_webp_under_two_megabytes(): void
+    {
+        $paths = glob(base_path('public/images/properties/*')) ?: [];
+
+        $this->assertNotEmpty($paths);
+
+        foreach ($paths as $path) {
+            $contents = file_get_contents($path);
+
+            $this->assertSame('webp', strtolower(pathinfo($path, PATHINFO_EXTENSION)));
+            $this->assertLessThanOrEqual(2 * 1024 * 1024, filesize($path), basename($path));
+            $this->assertSame('RIFF', substr($contents, 0, 4), basename($path));
+            $this->assertSame('WEBP', substr($contents, 8, 4), basename($path));
+        }
     }
 
     public function test_property_code_and_price_are_loaded_from_the_database(): void
@@ -208,4 +232,3 @@ class PropertyAndAppointmentTest extends TestCase
             ->assertSessionHasErrors('viewing_time');
     }
 }
-

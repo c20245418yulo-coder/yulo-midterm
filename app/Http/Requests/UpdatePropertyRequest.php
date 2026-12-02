@@ -50,7 +50,7 @@ class UpdatePropertyRequest extends FormRequest
                 Rule::in($propertyTypes),
             ],
             'listing_price' => ['sometimes', 'required', 'numeric', 'min:0'],
-            'image' => ['sometimes', 'nullable', 'mimes:webp,avif', 'max:5120'],
+            'image' => ['sometimes', 'nullable', 'mimes:webp', 'max:2048'],
         ];
     }
 }

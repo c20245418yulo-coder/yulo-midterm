@@ -9,14 +9,14 @@ const sampleImages: Record<string, string> = {
     house: '/images/properties/house.webp',
     apartment: '/images/properties/apartment.webp',
     condo: '/images/properties/condo.webp',
-    townhouse: '/images/properties/townhouse.webp',
+    townhouse: '/images/properties/house.webp',
     villa: '/images/properties/villa.webp',
     studio: '/images/properties/apartment.webp',
     commercial: '/images/properties/commercial.webp',
 };
 
 function getImageSource(imagePath: string | null | undefined, propertyType: string) {
-    if (imagePath && /\.(webp|avif)$/i.test(imagePath)) {
+    if (imagePath && /\.webp$/i.test(imagePath)) {
         return `/storage/${imagePath}`;
     }
 
