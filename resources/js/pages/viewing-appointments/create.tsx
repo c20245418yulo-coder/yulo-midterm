@@ -53,9 +53,7 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
 
     const [calendarOpen, setCalendarOpen] = useState(false);
     const [timeOpen, setTimeOpen] = useState(false);
-    const [hourValue, minuteValue] = form.data.viewing_time
-        ? form.data.viewing_time.split(':').map(Number)
-        : [NaN, NaN];
+    const [hourValue, minuteValue] = form.data.viewing_time ? form.data.viewing_time.split(':').map(Number) : [NaN, NaN];
     const selectedHour = Number.isNaN(hourValue) ? null : hourValue;
     const selectedMinute = Number.isNaN(minuteValue) ? null : minuteValue;
     const selectedPeriod = selectedHour !== null && selectedHour >= 12 ? 'PM' : 'AM';
@@ -231,7 +229,7 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                         <PopoverContent className="w-[280px] p-3" align="start">
                                             <div className="grid grid-cols-[1fr_1fr_0.85fr] gap-2">
                                                 <div className="max-h-64 overflow-y-auto rounded-md border">
-                                                    <div className="sticky top-0 z-10 border-b bg-popover px-2 py-1 text-center text-xs font-medium text-muted-foreground">
+                                                    <div className="bg-popover text-muted-foreground sticky top-0 z-10 border-b px-2 py-1 text-center text-xs font-medium">
                                                         Hour
                                                     </div>
                                                     {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => (
@@ -239,8 +237,10 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                                             key={hour}
                                                             type="button"
                                                             onClick={() => selectHour(hour)}
-                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
-                                                                displayHour === hour ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            className={`hover:bg-accent flex h-9 w-full items-center justify-center text-sm ${
+                                                                displayHour === hour
+                                                                    ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+                                                                    : ''
                                                             }`}
                                                         >
                                                             {String(hour).padStart(2, '0')}
@@ -248,7 +248,7 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                                     ))}
                                                 </div>
                                                 <div className="max-h-64 overflow-y-auto rounded-md border">
-                                                    <div className="sticky top-0 z-10 border-b bg-popover px-2 py-1 text-center text-xs font-medium text-muted-foreground">
+                                                    <div className="bg-popover text-muted-foreground sticky top-0 z-10 border-b px-2 py-1 text-center text-xs font-medium">
                                                         Minute
                                                     </div>
                                                     {Array.from({ length: 60 }, (_, minute) => minute).map((minute) => (
@@ -256,8 +256,10 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                                             key={minute}
                                                             type="button"
                                                             onClick={() => selectMinute(minute)}
-                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
-                                                                selectedMinute === minute ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            className={`hover:bg-accent flex h-9 w-full items-center justify-center text-sm ${
+                                                                selectedMinute === minute
+                                                                    ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+                                                                    : ''
                                                             }`}
                                                         >
                                                             {String(minute).padStart(2, '0')}
@@ -265,14 +267,18 @@ export default function CreateViewingAppointmentPage({ clients, properties, agen
                                                     ))}
                                                 </div>
                                                 <div className="overflow-hidden rounded-md border">
-                                                    <div className="border-b px-2 py-1 text-center text-xs font-medium text-muted-foreground">Period</div>
+                                                    <div className="text-muted-foreground border-b px-2 py-1 text-center text-xs font-medium">
+                                                        Period
+                                                    </div>
                                                     {(['AM', 'PM'] as const).map((period) => (
                                                         <button
                                                             key={period}
                                                             type="button"
                                                             onClick={() => selectPeriod(period)}
-                                                            className={`flex h-9 w-full items-center justify-center text-sm hover:bg-accent ${
-                                                                selectedPeriod === period ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' : ''
+                                                            className={`hover:bg-accent flex h-9 w-full items-center justify-center text-sm ${
+                                                                selectedPeriod === period
+                                                                    ? 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+                                                                    : ''
                                                             }`}
                                                         >
                                                             {period}

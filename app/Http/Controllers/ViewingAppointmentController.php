@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use Inertia\Inertia;
-use App\Models\Client;
-use App\Models\Agent;
-use App\Models\Property;
-use App\Models\ViewingAppointment;
 use App\Http\Requests\StoreViewingAppointmentRequest;
 use App\Http\Requests\UpdateViewingAppointmentRequest;
+use App\Models\Agent;
+use App\Models\Client;
+use App\Models\Property;
+use App\Models\ViewingAppointment;
 use App\Services\RealEstateService;
+use Inertia\Inertia;
 
 class ViewingAppointmentController extends Controller
 {
@@ -29,13 +29,13 @@ class ViewingAppointmentController extends Controller
             'viewing_status',
             'client_feedback',
         ])
-        ->with([
-            'client:id,client_name,client_email',
-            'property:id,property_code,property_type,listing_price',
-            'agent:id,agent_name',
-        ])
-        ->latest()
-        ->paginate(10);
+            ->with([
+                'client:id,client_name,client_email',
+                'property:id,property_code,property_type,listing_price',
+                'agent:id,agent_name',
+            ])
+            ->latest()
+            ->paginate(10);
 
         return Inertia::render('viewing-appointments/index', [
             'appointments' => $appointments,
@@ -48,23 +48,23 @@ class ViewingAppointmentController extends Controller
             'id',
             'client_name',
         ])
-        ->orderBy('client_name')
-        ->get();
+            ->orderBy('client_name')
+            ->get();
 
         $properties = Property::select([
             'id',
             'property_code',
             'property_type',
         ])
-        ->orderBy('property_code')
-        ->get();
+            ->orderBy('property_code')
+            ->get();
 
         $agents = Agent::select([
             'id',
             'agent_name',
         ])
-        ->orderBy('agent_name')
-        ->get();
+            ->orderBy('agent_name')
+            ->get();
 
         return Inertia::render('viewing-appointments/create', [
             'clients' => $clients,
