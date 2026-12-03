@@ -13,7 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-          $middleware->trustProxies(at:'*');
+        
         // Added by EnvKit so shared (public) URLs keep the https scheme and
         // public host. Trusts loopback only (the tunnel/Octane proxy); remove to opt out.
         
