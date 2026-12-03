@@ -50,7 +50,7 @@ class RealEstateService
             $hasPlus = str_starts_with($phone, '+');
             $digits = preg_replace('/\D/', '', $phone);
 
-            $data['client_phone'] = ($hasPlus ? '+' : '') . $digits;
+            $data['client_phone'] = ($hasPlus ? '+' : '').$digits;
         }
 
         return $data;
@@ -579,20 +579,20 @@ class RealEstateService
                         'like',
                         "%{$search}%"
                     )
-                    ->orWhereHas('client', function ($clientQuery) use ($search) {
-                        $clientQuery->where(
-                            'client_name',
-                            'like',
-                            "%{$search}%"
-                        );
-                    })
-                    ->orWhereHas('property', function ($propertyQuery) use ($search) {
-                        $propertyQuery->where(
-                            'property_code',
-                            'like',
-                            "%{$search}%"
-                        );
-                    });
+                        ->orWhereHas('client', function ($clientQuery) use ($search) {
+                            $clientQuery->where(
+                                'client_name',
+                                'like',
+                                "%{$search}%"
+                            );
+                        })
+                        ->orWhereHas('property', function ($propertyQuery) use ($search) {
+                            $propertyQuery->where(
+                                'property_code',
+                                'like',
+                                "%{$search}%"
+                            );
+                        });
                 });
             })
             ->latest('id')

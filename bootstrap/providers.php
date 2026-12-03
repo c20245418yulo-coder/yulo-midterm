@@ -1,6 +1,9 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\EnvKitTrustProxies;
+
 return [
-    App\Providers\EnvKitTrustProxies::class,
-    App\Providers\AppServiceProvider::class,
+    EnvKitTrustProxies::class,
+    AppServiceProvider::class,
 ];

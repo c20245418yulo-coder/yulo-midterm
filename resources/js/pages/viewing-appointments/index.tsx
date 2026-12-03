@@ -1,7 +1,7 @@
-import AppLayout from '@/layouts/app-layout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 
 interface AppointmentRecord {
@@ -21,10 +21,12 @@ interface AppointmentRecord {
 }
 
 interface AppointmentsPageProps {
-    appointments?: {
-        data?: AppointmentRecord[];
-        total?: number;
-    } | AppointmentRecord[];
+    appointments?:
+        | {
+              data?: AppointmentRecord[];
+              total?: number;
+          }
+        | AppointmentRecord[];
 }
 
 function formatPhilippineDate(value?: string | null): string {
@@ -54,7 +56,7 @@ function formatTime(value?: string | null): string {
         return '—';
     }
 
-    const timeMatch = value.match(/^(\d{1,2}):(\d{2})(?:\:\d{2})?/);
+    const timeMatch = value.match(/^(\d{1,2}):(\d{2})(?::\d{2})?/);
     if (!timeMatch) {
         return value;
     }
@@ -73,8 +75,8 @@ function formatTime(value?: string | null): string {
 }
 
 export default function ViewingAppointmentsIndexPage({ appointments = [] }: AppointmentsPageProps) {
-    const rows = Array.isArray(appointments) ? appointments : appointments?.data ?? [];
-    const total = Array.isArray(appointments) ? rows.length : appointments?.total ?? rows.length;
+    const rows = Array.isArray(appointments) ? appointments : (appointments?.data ?? []);
+    const total = Array.isArray(appointments) ? rows.length : (appointments?.total ?? rows.length);
 
     return (
         <AppLayout breadcrumbs={[{ title: 'Viewing appointments', href: '/viewing-appointments' }]}>
@@ -84,7 +86,7 @@ export default function ViewingAppointmentsIndexPage({ appointments = [] }: Appo
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-semibold tracking-tight">Viewing appointments</h1>
-                        <p className="text-sm text-muted-foreground">Track scheduled showings and appointment outcomes.</p>
+                        <p className="text-muted-foreground text-sm">Track scheduled showings and appointment outcomes.</p>
                     </div>
 
                     <Button asChild>
@@ -123,15 +125,17 @@ export default function ViewingAppointmentsIndexPage({ appointments = [] }: Appo
                                             <TableCell>{formatPhilippineDate(appointment.viewing_date)}</TableCell>
                                             <TableCell>{formatTime(appointment.viewing_time)}</TableCell>
                                             <TableCell>
-                                                <span className="inline-flex rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-                                                    {appointment.viewing_status === 'Scheduled' ? 'Pending' : (appointment.viewing_status ?? 'Pending')}
+                                                <span className="bg-muted text-foreground inline-flex rounded-full px-2.5 py-1 text-xs font-medium">
+                                                    {appointment.viewing_status === 'Scheduled'
+                                                        ? 'Pending'
+                                                        : (appointment.viewing_status ?? 'Pending')}
                                                 </span>
                                             </TableCell>
                                         </TableRow>
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                                        <TableCell colSpan={6} className="text-muted-foreground h-24 text-center">
                                             No viewing appointments scheduled.
                                         </TableCell>
                                     </TableRow>

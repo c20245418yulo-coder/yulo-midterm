@@ -1,14 +1,15 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 use App\Http\Controllers\PropertyController;
 use App\Http\Controllers\ViewingAppointmentController;
 use App\Models\Property;
 use App\Models\ViewingAppointment;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', function () {return Inertia::render('welcome');})->name('home');
-
+Route::get('/', function () {
+    return Inertia::render('welcome');
+})->name('home');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function () {
@@ -38,5 +39,5 @@ Route::middleware('auth')->group(function () {
         ->only(['index', 'create', 'store', 'update']);
 });
 
-require __DIR__ . '/settings.php';
-require __DIR__ . '/auth.php';
+require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';
